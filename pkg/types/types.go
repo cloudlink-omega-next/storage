@@ -237,6 +237,107 @@ type UserGameSave struct {
 	DeveloperGame *DeveloperGame `gorm:"foreignKey:DeveloperGameID;references:ID;constraint:OnDelete:CASCADE;"`
 }
 
+// UserModSetting stores a user's per-game mod enablement override.
+// A row only exists when the user explicitly enabled or disabled a mod;
+// otherwise the game's default mod set applies.
+type UserModSetting struct {
+	UserID    string `gorm:"primaryKey;type:char(26);not null"`
+	GameID    string `gorm:"primaryKey;type:char(26);not null"`
+	ModID     string `gorm:"primaryKey;type:varchar(64);not null"`
+	Enabled   bool   `gorm:"not null"`
+	Settings  string `gorm:"type:text"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	User *User          `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;"`
+	Game *DeveloperGame `gorm:"foreignKey:GameID;references:ID;constraint:OnDelete:CASCADE;"`
+}
+
+// ModReview stores one user's rating (1-5 stars) and optional comment for a mod.
+// Each user may only review a given mod once; updating replaces the previous review.
+type ModReview struct {
+	ID              string `gorm:"primaryKey;type:char(26);not null"`
+	UserID          string `gorm:"type:char(26);not null;uniqueIndex:idx_mod_reviews_user_mod"`
+	GameID          string `gorm:"type:char(26);not null;uniqueIndex:idx_mod_reviews_user_mod;index:idx_mod_reviews_game_mod"`
+	ModID           string `gorm:"type:varchar(64);not null;uniqueIndex:idx_mod_reviews_user_mod;index:idx_mod_reviews_game_mod"`
+	Rating          uint8  `gorm:"not null"`
+	Content         string `gorm:"type:mediumtext"`
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+
+	User *User          `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;"`
+	Game *DeveloperGame `gorm:"foreignKey:GameID;references:ID;constraint:OnDelete:CASCADE;"`
+}
+
+// ModStat aggregates per-mod usage counters used by the mod market.
+type ModStat struct {
+	GameID    string `gorm:"primaryKey;type:char(26);not null"`
+	ModID     string `gorm:"primaryKey;type:varchar(64);not null"`
+	Downloads int64  `gorm:"not null;default:0"`
+	Enables   int64  `gorm:"not null;default:0"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	Game *DeveloperGame `gorm:"foreignKey:GameID;references:ID;constraint:OnDelete:CASCADE;"`
+}
+
+// ModFavorite stores a user's favorite (bookmark) for a mod.
+// 一行代表一次收藏，取消收藏时删除该行。
+type ModFavorite struct {
+	UserID    string `gorm:"primaryKey;type:char(26);not null"`
+	GameID    string `gorm:"primaryKey;type:char(26);not null"`
+	ModID     string `gorm:"primaryKey;type:varchar(64);not null"`
+	CreatedAt time.Time
+
+	User *User          `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;"`
+	Game *DeveloperGame `gorm:"foreignKey:GameID;references:ID;constraint:OnDelete:CASCADE;"`
+}
+
+// ModReport stores a user report against a mod.
+// Status 取值 pending / resolved / dismissed；Resolution 记录处理结果（removed / kept）。
+type ModReport struct {
+	ID         string `gorm:"primaryKey;type:char(26);not null"`
+	ReporterID string `gorm:"type:char(26);not null;index"`
+	GameID     string `gorm:"type:char(26);not null;index:idx_mod_reports_game_mod"`
+	ModID      string `gorm:"type:varchar(64);not null;index:idx_mod_reports_game_mod"`
+	Reason     string `gorm:"type:varchar(100);not null"`
+	Details    string `gorm:"type:mediumtext"`
+	Status     string `gorm:"type:varchar(20);not null;default:'pending';index"`
+	Resolution string `gorm:"type:varchar(32)"`
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+
+	Reporter *User          `gorm:"foreignKey:ReporterID;references:ID;constraint:OnDelete:CASCADE;"`
+	Game     *DeveloperGame `gorm:"foreignKey:GameID;references:ID;constraint:OnDelete:CASCADE;"`
+}
+
+// ModState stores the moderation state of a mod.
+// 没有记录时视为 active；管理员下架后写入 removed。
+type ModState struct {
+	GameID    string `gorm:"primaryKey;type:char(26);not null"`
+	ModID     string `gorm:"primaryKey;type:varchar(64);not null"`
+	Status    string `gorm:"type:varchar(20);not null;default:'active'"`
+	Reason    string `gorm:"type:mediumtext"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	Game *DeveloperGame `gorm:"foreignKey:GameID;references:ID;constraint:OnDelete:CASCADE;"`
+}
+
+// ModStatDaily stores per-day download and enable counters for trend charts.
+// Day 使用 YYYY-MM-DD 便于按天聚合与索引。
+type ModStatDaily struct {
+	GameID    string `gorm:"primaryKey;type:char(26);not null"`
+	ModID     string `gorm:"primaryKey;type:varchar(64);not null"`
+	Day       string `gorm:"primaryKey;type:varchar(10);not null"`
+	Downloads int64  `gorm:"not null;default:0"`
+	Enables   int64  `gorm:"not null;default:0"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	Game *DeveloperGame `gorm:"foreignKey:GameID;references:ID;constraint:OnDelete:CASCADE;"`
+}
+
 // UserPlayedGame is used to track games a user has played.
 type UserPlayedGame struct {
 	UserID          string `gorm:"primaryKey;type:char(26);not null"`

@@ -98,6 +98,11 @@ var DeveloperEvents map[string][]any = map[string][]any{
 	"game_rejected":          {"Game was rejected during review", LogWarn},
 	"game_deleted":           {"Game was deleted", LogInfo},
 	"game_file_replaced":     {"Game files were replaced", LogInfo},
+	"mod_uploaded":           {"Mod was uploaded for a game", LogInfo},
+	"mod_security_warning":   {"Mod upload triggered a security warning", LogWarn},
+	"mod_review_posted":      {"User posted a review for a mod", LogInfo},
+	"mod_review_deleted":     {"User deleted a review for a mod", LogInfo},
+	"mod_moderated":          {"Mod was moderated by an administrator", LogWarn},
 	"game_visibility_pending":{"Game visibility change was requested", LogInfo},
 	"game_visibility_updated":{"Game visibility was updated", LogInfo},
 }
