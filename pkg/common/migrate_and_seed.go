@@ -10,14 +10,9 @@ import (
 	"gorm.io/gorm"
 )
 
-func MigrateAndSeed(db *gorm.DB) error {
-
-	if db == nil {
-		panic("Got nil database")
-	}
-
-	// Perform database migrations
-	if err := db.AutoMigrate(
+// BusinessModels 供启动迁移和数据库同步共用。多对多中间表由 GORM 根据关联生成。
+func BusinessModels() []any {
+	return []any{
 		&types.Event{},
 		&types.ReportTag{},
 		&types.SystemEvent{},
@@ -61,7 +56,14 @@ func MigrateAndSeed(db *gorm.DB) error {
 		&types.UserPoint{},
 		&types.PointTransaction{},
 		&types.PointPurchase{},
-	); err != nil {
+	}
+}
+
+func MigrateAndSeed(db *gorm.DB) error {
+	if db == nil {
+		return gorm.ErrInvalidDB
+	}
+	if err := db.AutoMigrate(BusinessModels()...); err != nil {
 		return err
 	}
 
@@ -144,7 +146,9 @@ func MigrateAndSeed(db *gorm.DB) error {
 	} {
 		tags = append(tags, &types.FeatureTag{ID: tag})
 	}
-	db.Model(&demogame).Association("Features").Replace(tags)
+	if err := db.Model(&demogame).Association("Features").Replace(tags); err != nil && db.Name() == "sqlite" {
+		return err
+	}
 
 	if err := db.Model(&types.Image{}).Where("link LIKE ?", "http://localhost:%").Update("link", gorm.Expr("REPLACE(link, 'http://localhost:', 'http://127.0.0.1:')")).Error; err != nil {
 		return err
