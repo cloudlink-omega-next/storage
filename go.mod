@@ -1,6 +1,6 @@
 module github.com/cloudlink-omega/storage
 
-go 1.24.1
+go 1.27.5
 
 replace github.com/cloudlink-omega/accounts => ../accounts
 
